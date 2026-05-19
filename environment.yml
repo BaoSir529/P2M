@@ -1,0 +1,22 @@
+name: p2m-text
+channels:
+  - pytorch
+  - nvidia
+  - conda-forge
+  - defaults
+dependencies:
+  - python=3.10
+  - pip
+  - numpy
+  - pandas
+  - scikit-learn
+  - pytorch
+  - pytorch-cuda=12.1
+  - pip:
+      - lightning
+      - transformers
+      - torchmetrics
+      - tensorboard
+      - rich
+      - tqdm
+
