@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=69", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "p2m-erc"
+version = "0.1.0"
+description = "Persona-like Prior Modulation for multimodal emotion recognition in conversation"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {file = "LICENSE"}
+authors = [{name = "P2M authors"}]
+dependencies = [
+  "av==17.1.0",
+  "matplotlib==3.10.7",
+  "numpy==1.23.5",
+  "pandas==2.3.3",
+  "Pillow==11.3.0",
+  "pytorch-lightning==2.5.6",
+  "PyYAML==6.0.3",
+  "scikit-learn==1.7.2",
+  "sentencepiece==0.2.2",
+  "torch==2.8.0",
+  "torchaudio==2.8.0",
+  "torchmetrics==1.8.2",
+  "torchvision==0.23.0",
+  "transformers==4.57.1",
+  "wandb==0.28.0",
+]
+
+[project.optional-dependencies]
+dev = ["pytest==9.1.1"]
+
+[tool.setuptools.packages.find]
+include = ["p2m*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"

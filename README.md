@@ -1,151 +1,152 @@
-# Persona Prior Training Framework
+# P2M
 
-This repository contains a clean text-only implementation of a persona-prior training framework for emotion recognition in conversations.
+Official-style PyTorch Lightning implementation of **P2M: Persona-like Prior
+Modulation for Multimodal Emotion Recognition in Conversation**.
 
-The project supports two datasets:
+[中文说明](README_ZH.md)
 
-- MELD, stored in `data/meld`
-- IEMOCAP, stored in `data/IEMOCAP_features_raw.pkl`
+P2M estimates a reproducible speaker-level persona prior from training-set
+emotion history, maps it into a latent persona space, and uses FiLM modulation
+to condition multimodal emotion representations. The repository supports MELD
+and IEMOCAP, the full P2M model, the no-persona baseline, context-enhanced
+variants, human-rated B5 priors, and persona-holdout evaluation.
 
-The main idea is to build speaker-level persona priors from historical emotion distributions in the training split, encode those priors with a persona variational encoder, and inject the resulting persona representation into a RoBERTa-based utterance emotion classifier through FiLM modulation.
-
-## Project Layout
+## Repository contents
 
 ```text
-.
-├── config.py                      # Shared configuration
-├── dataloader.py                  # MELD and IEMOCAP dataloaders
-├── emotion_classify.py            # RoBERTa + P2M model
-├── persona_prior.py               # Historical emotion statistics and persona prior construction
-├── personaencoder.py              # Persona variational encoder
-├── persona_modules.py             # FiLM fusion and persona regularization losses
-├── train.py                       # P2M/persona training entry
-├── evaluate.py                    # P2M checkpoint evaluation
-├── inference.py                   # P2M inference
-├── emotion_predict/               # Pure text emotion classifier and persona connector
-├── data/                          # Included MELD and IEMOCAP data
-├── outputs/                       # Runtime outputs, ignored by git
-└── cache/                         # Runtime persona-prior cache, ignored by git
+P2M-git/
+├── configs/                 # Portable MELD and IEMOCAP configurations
+├── data/                    # Dataset placement instructions only
+├── docs/                    # Data, configuration, and reproduction guides
+├── models/                  # Pretrained-model placement instructions only
+├── p2m/
+│   ├── data/                # Dataset parsing and Lightning data module
+│   ├── features/            # MELD text/audio/visual feature extraction
+│   ├── lightning/           # Training and evaluation module
+│   ├── models/              # P2M and baseline architectures
+│   └── tools/               # Auditing, reporting, and persona experiments
+├── tests/
+├── train.py
+├── environment.yml
+└── pyproject.toml
 ```
 
-## Environment
+Datasets, pretrained weights, extracted features, checkpoints, W&B logs, and
+completed human-rating forms are intentionally not distributed. See
+[docs/DATA.md](docs/DATA.md).
 
-Create the conda environment:
+## Installation
+
+The reference environment uses Python 3.10, PyTorch 2.8, and PyTorch Lightning
+2.5.6. A CUDA-capable GPU is recommended.
 
 ```bash
 conda env create -f environment.yml
-conda activate p2m-text
+conda activate p2m
+pip install -e .
 ```
 
-The default RoBERTa model name is `roberta-base`. If you use a local model directory, set:
+If the PyTorch wheel selected by pip does not match your CUDA driver, install a
+compatible PyTorch build first and then run `pip install -e . --no-deps`.
 
-```bash
-export ROBERTA_CACHE_PATH=/path/to/roberta-base
-```
+## Data and pretrained models
 
-or pass `--roberta_cache_path /path/to/roberta-base --local_files_only` in commands.
-
-## Quick Smoke Test
-
-```bash
-bash run.bash smoke
-```
-
-This runs a one-batch MELD training check for both the persona model and the text emotion classifier.
-
-## Train Persona Model
-
-MELD:
-
-```bash
-bash run.bash train_p2m_meld
-```
-
-IEMOCAP:
-
-```bash
-bash run.bash train_p2m_iemocap
-```
-
-Persona modules are exported to:
+Prepare the following paths, or edit the two YAML files:
 
 ```text
-outputs/persona_exports/<experiment_name>/persona_module.pt
+data/
+├── MELD/
+│   ├── train/*.mp4
+│   ├── dev/*.mp4
+│   ├── test/*.mp4
+│   ├── train_sent_emo.csv
+│   ├── dev_sent_emo.csv
+│   └── test_sent_emo.csv
+├── meld/{train,valid,test}.json
+└── iemocap/IEMOCAP_features_raw.pkl
+
+models/
+├── roberta-base/
+├── hubert-base-ls960/
+├── resnet18/resnet18.pth
+└── bertweet/                 # optional advanced MELD variant
 ```
 
-## Train Text Emotion Classifier
+The feature extractors load models with `local_files_only=True`; no model is
+silently downloaded during an experiment.
 
-MELD baseline:
+## Reproduction workflow
+
+Run commands from the repository root.
 
 ```bash
-bash run.bash train_emotion_meld
+# 1. Audit the prepared datasets
+python -m p2m.tools.prepare_meld_metadata \
+  --raw-root data/MELD --output-root data/meld
+python -m p2m.data.audit --dataset meld --config configs/meld.yaml
+python -m p2m.data.audit --dataset iemocap --config configs/iemocap.yaml
+
+# 2. Extract and validate MELD features
+python -m p2m.features.extract_meld --config configs/meld.yaml
+python -m p2m.features.validate_cache --config configs/meld.yaml
+
+# 3. Smoke tests without W&B
+python train.py --config configs/meld.yaml --variant full --seed 42 \
+  --limit-train-batches 1 --limit-val-batches 1 --limit-test-batches 1 \
+  --max-epochs 1 --no-wandb
+
+# 4. Main runs
+python train.py --config configs/meld.yaml --variant enhanced --seed 42
+python train.py --config configs/iemocap.yaml --variant full --seed 42
+
+# 5. Five-seed experiment
+python -m p2m.tools.run_seeds \
+  --config configs/meld.yaml --variants full no_persona
 ```
 
-IEMOCAP baseline:
+W&B is enabled unless `--no-wandb` is passed. Set `wandb.entity` in the YAML or
+leave it as `null` to use the default entity associated with your login.
+
+## Model variants
+
+- `full`: the core P2M architecture and persona regularizers.
+- `no_persona`: the same multimodal backbone and task heads without the persona
+  prior, PVE, FiLM, or persona regularization.
+- `enhanced`: conversational context and class-imbalance improvements while
+  retaining the persona path.
+- `advanced`: supervised PLM fine-tuning with contextual text encoding; this is
+  still supervised classification and does not use an LLM.
+
+See [docs/REPRODUCTION.md](docs/REPRODUCTION.md) for the loss definition,
+splits, expected dimensions, and persona experiments.
+
+## Tests
 
 ```bash
-bash run.bash train_emotion_iemocap
+pytest -q
 ```
 
-## Evaluate Text Emotion Classifier
+Tests requiring licensed datasets or extracted MELD features are skipped when
+those files are absent. After preparing the data, `tests/test_data.py` becomes
+an integration test for counts, split isolation, feature shapes, and known
+missing-media handling.
 
-Example for MELD:
+## Dataset statistics used by the code
 
-```bash
-python emotion_predict/evaluate.py \
-  --checkpoint outputs/checkpoints/emotion_meld/best.ckpt \
-  --split test \
-  --output_json outputs/results/emotion_meld_test.json \
-  --accelerator gpu \
-  --devices 1
-```
+| Dataset | Split | Conversations | Utterances | Unique speakers |
+|---|---|---:|---:|---:|
+| MELD | Train/Validation | 1,152 | 11,098 | 274 |
+| MELD | Test | 280 | 2,610 | 100 |
+| IEMOCAP | Train/Validation | 120 | 5,810 | 8 |
+| IEMOCAP | Test | 31 | 1,623 | 2 |
 
-Evaluate with a trained persona module:
+IEMOCAP actor IDs use `Session + M/F` (for example, `Ses03F`). Session 5 is the
+test set, so its two actors are unseen during training.
 
-```bash
-python emotion_predict/evaluate.py \
-  --checkpoint outputs/checkpoints/emotion_meld/best.ckpt \
-  --split test \
-  --enable_persona_connector \
-  --persona_module_path outputs/persona_exports/p2m_meld/persona_module.pt \
-  --output_json outputs/results/emotion_meld_persona_test.json \
-  --accelerator gpu \
-  --devices 1
-```
+## License and citation
 
-## Dataset Notes
+The code is released under the [MIT License](LICENSE). Dataset and pretrained
+model licenses remain with their respective owners.
 
-MELD uses JSON files in `data/meld`.
-
-IEMOCAP uses `data/IEMOCAP_features_raw.pkl`. The adapter reads the pickle with a Python 2 compatibility fallback and maps the six label ids as:
-
-```text
-0 happy
-1 sad
-2 neutral
-3 anger
-4 excited
-5 frustrated
-```
-
-The IEMOCAP official test set is Session 5. The validation split is deterministically sampled from the official training set using `seed` and `iemocap_valid_ratio`.
-
-## Common Options
-
-```text
---dataset_name meld|iemocap
---batch_size 6
---epochs 8
---accelerator gpu
---devices 1
---roberta_cache_path /path/to/roberta-base
---local_files_only
-```
-
-GPU selection is controlled through `CUDA_VISIBLE_DEVICES`.
-
-Example:
-
-```bash
-CUDA_VISIBLE_DEVICES=3 bash run.bash train_emotion_meld
-```
+If you use this repository, please cite the accompanying P2M paper. A final
+BibTeX entry should be added after publication metadata is available.
