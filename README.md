@@ -3,7 +3,7 @@
 Official-style PyTorch Lightning implementation of **P2M: Persona-like Prior
 Modulation for Multimodal Emotion Recognition in Conversation**.
 
-[中文说明](README_ZH.md)
+[FOR CHINESE](README_ZH.md)
 
 P2M estimates a reproducible speaker-level persona prior from training-set
 emotion history, maps it into a latent persona space, and uses FiLM modulation
@@ -90,58 +90,16 @@ python -m p2m.data.audit --dataset iemocap --config configs/iemocap.yaml
 python -m p2m.features.extract_meld --config configs/meld.yaml
 python -m p2m.features.validate_cache --config configs/meld.yaml
 
-# 3. Smoke tests without W&B
-python train.py --config configs/meld.yaml --variant full --seed 42 \
-  --limit-train-batches 1 --limit-val-batches 1 --limit-test-batches 1 \
-  --max-epochs 1 --no-wandb
-
-# 4. Main runs
+# 3. Main runs
 python train.py --config configs/meld.yaml --variant enhanced --seed 42
 python train.py --config configs/iemocap.yaml --variant full --seed 42
-
-# 5. Five-seed experiment
-python -m p2m.tools.run_seeds \
-  --config configs/meld.yaml --variants full no_persona
 ```
-
-W&B is enabled unless `--no-wandb` is passed. Set `wandb.entity` in the YAML or
-leave it as `null` to use the default entity associated with your login.
-
-## Model variants
-
-- `full`: the core P2M architecture and persona regularizers.
-- `no_persona`: the same multimodal backbone and task heads without the persona
-  prior, PVE, FiLM, or persona regularization.
-- `enhanced`: conversational context and class-imbalance improvements while
-  retaining the persona path.
-- `advanced`: supervised PLM fine-tuning with contextual text encoding; this is
-  still supervised classification and does not use an LLM.
-
-See [docs/REPRODUCTION.md](docs/REPRODUCTION.md) for the loss definition,
-splits, expected dimensions, and persona experiments.
 
 ## Tests
 
 ```bash
 pytest -q
 ```
-
-Tests requiring licensed datasets or extracted MELD features are skipped when
-those files are absent. After preparing the data, `tests/test_data.py` becomes
-an integration test for counts, split isolation, feature shapes, and known
-missing-media handling.
-
-## Dataset statistics used by the code
-
-| Dataset | Split | Conversations | Utterances | Unique speakers |
-|---|---|---:|---:|---:|
-| MELD | Train/Validation | 1,152 | 11,098 | 274 |
-| MELD | Test | 280 | 2,610 | 100 |
-| IEMOCAP | Train/Validation | 120 | 5,810 | 8 |
-| IEMOCAP | Test | 31 | 1,623 | 2 |
-
-IEMOCAP actor IDs use `Session + M/F` (for example, `Ses03F`). Session 5 is the
-test set, so its two actors are unseen during training.
 
 ## License and citation
 
