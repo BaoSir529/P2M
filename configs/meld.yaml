@@ -1,6 +1,6 @@
 dataset:
   name: meld
-  metadata_root: data/meld
+  metadata_root: path-to-data
   raw_root: data/MELD
   feature_root: artifacts/features/meld
   manifest_root: artifacts/manifests
@@ -50,7 +50,7 @@ training:
   devices: 1
   strategy: auto
   enable_progress_bar: false
-  checkpoint_root: artifacts/checkpoints
+  checkpoint_root: path-to-checkpoint
   output_root: artifacts/outputs
 enhanced:
   context_window: 2
