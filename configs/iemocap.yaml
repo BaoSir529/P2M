@@ -1,0 +1,116 @@
+dataset:
+  name: iemocap
+  pickle_path: path-to-data
+  feature_dims: [100, 100, 512]
+  num_emotions: 6
+  num_sentiments: 3
+  emotion_labels: [happy, sad, neutral, anger, excited, frustrated]
+  sentiment_labels: [neutral, positive, negative]
+  split_seed: 42
+  validation_ratio: 0.1
+  min_persona_utterances: 10
+  feature_normalization: none
+model:
+  hidden_dim: 256
+  persona_hidden_dim: 256
+  persona_latent_dim: 128
+  dropout: 0.2
+  distinctness_threshold: 0.3
+  loss_weights:
+    emotion: 1.0
+    sentiment: 0.5
+    speaker: 0.8
+    struct: 0.2
+    dist: 0.05
+    cons: 0.1
+    kl: 0.1
+training:
+  batch_size: 32
+  num_workers: 2
+  learning_rate: 0.0001
+  weight_decay: 0.01
+  warmup_ratio: 0.2
+  max_epochs: 100
+  patience: 5
+  accumulate_grad_batches: 4
+  gradient_clip_val: 1.0
+  precision: bf16-mixed
+  devices: 1
+  strategy: auto
+  enable_progress_bar: false
+  checkpoint_root: path-to-checkpoint
+  output_root: artifacts/outputs
+enhanced:
+  context_window: 5
+  context_layers: 2
+  context_heads: 4
+  context_ff_dim: 512
+  context_encoder_type: transformer
+  speaker_relation: true
+  sampler_power: 0.05
+  class_weight_power: 0.1
+  class_weight_cap: 1.5
+  focal_gamma: 0.2
+  label_smoothing: 0.02
+  training:
+    learning_rate: 0.0001
+    max_epochs: 60
+    patience: 6
+    monitor: val/weighted_f1
+    monitor_mode: max
+advanced:
+  text_model_path: models/roberta-base
+  text_context_window: 4
+  text_context_order: distance
+  text_speaker_style: actual
+  max_text_length: 256
+  text_pooling: mean
+  gradient_checkpointing: true
+  freeze_encoder_layers: 0
+  encoder_learning_rate: 0.00001
+  dynamic_persona_scale: 0.2
+  speaker_relation: true
+  test_disabled_modalities: [visual]
+  disable_persona: false
+  context_window: 5
+  context_layers: 2
+  context_heads: 4
+  context_ff_dim: 512
+  context_encoder_type: transformer
+  sampler_power: 0.05
+  class_weight_power: 0.1
+  class_weight_cap: 1.5
+  focal_gamma: 0.2
+  label_smoothing: 0.02
+  logit_adjustment_tau: 0.0
+  supcon_temperature: 0.1
+  domain_adversarial: false
+  domain_reversal_scale: 0.1
+  pair_discrimination: false
+  pair_indices: [0, 4]
+  pair_logit_scale: 0.5
+  loss_weights:
+    sentiment: 0.1
+    speaker: 0.0
+    struct: 0.1
+    dist: 0.03
+    cons: 0.05
+    kl: 0.05
+    supcon: 0.0
+    soft_f1: 0.0
+    domain: 0.0
+    pair: 0.0
+  training:
+    batch_size: 16
+    accumulate_grad_batches: 2
+    learning_rate: 0.0001
+    max_epochs: 9
+    patience: 20
+    monitor: val/weighted_f1
+    monitor_mode: max
+wandb:
+  entity: null
+  project: P2M-reproduction
+  mode: online
+  log_model: false
+seeds: [13, 21, 42, 87, 100]
